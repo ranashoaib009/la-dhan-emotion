@@ -1,0 +1,10 @@
+model_name: roberta-base
+loss: asl
+learning_rate: 2e-5
+batch_size: 32
+epochs: 4
+seeds: [1, 2]
+asl:
+  gamma_neg: 4.0
+  gamma_pos: 1.0
+  clip: 0.05

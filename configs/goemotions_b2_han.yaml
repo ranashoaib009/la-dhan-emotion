@@ -1,0 +1,8 @@
+model: han
+loss: bce
+learning_rate: 0.001
+dropout: 0.3
+hidden_dim: 128
+batch_size: 64
+epochs: 10
+seeds: [1, 2, 3]

@@ -3,7 +3,13 @@
 from typing import Sequence
 
 import numpy as np
-from sklearn.metrics import f1_score, hamming_loss, jaccard_score
+from sklearn.metrics import (
+    f1_score,
+    hamming_loss,
+    jaccard_score,
+    precision_score,
+    recall_score,
+)
 
 
 def compute_metrics(
@@ -34,6 +40,18 @@ def compute_metrics(
     return {
         "macro_f1": float(f1_score(y_true, y_pred, average="macro", zero_division=0)),
         "micro_f1": float(f1_score(y_true, y_pred, average="micro", zero_division=0)),
+        "macro_precision": float(
+            precision_score(y_true, y_pred, average="macro", zero_division=0)
+        ),
+        "micro_precision": float(
+            precision_score(y_true, y_pred, average="micro", zero_division=0)
+        ),
+        "macro_recall": float(
+            recall_score(y_true, y_pred, average="macro", zero_division=0)
+        ),
+        "micro_recall": float(
+            recall_score(y_true, y_pred, average="micro", zero_division=0)
+        ),
         "per_label_f1": {
             name: float(score) for name, score in zip(label_names, per_label)
         },

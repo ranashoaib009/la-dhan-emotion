@@ -1,0 +1,6 @@
+model_name: google-bert/bert-base-cased
+loss: bce
+learning_rate: 2e-5
+batch_size: 32
+epochs: 4
+seeds: [1, 2]
