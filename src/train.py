@@ -260,6 +260,15 @@ def train(args):
         train_data, batch_size=args.batch_size, shuffle=True,
         num_workers=args.num_workers, pin_memory=device.type == "cuda",
     )
+    train_eval_loader = None
+    if args.report_train_metrics:
+        train_eval_loader = DataLoader(
+            train_data,
+            batch_size=args.batch_size,
+            shuffle=False,
+            num_workers=args.num_workers,
+            pin_memory=device.type == "cuda",
+        )
     validation_loader = DataLoader(
         validation_data, batch_size=args.batch_size,
         num_workers=args.num_workers, pin_memory=device.type == "cuda",
@@ -352,6 +361,22 @@ def train(args):
             f"epoch={epoch + 1} loss={loss.item():.4f} "
             f"validation_macro_f1={validation_metrics['macro_f1']:.6f}"
         )
+        if train_eval_loader is not None:
+            train_truth, train_logits = predict(
+                model, train_eval_loader, device, args.model
+            )
+            train_probabilities = probabilities_from_logits(train_logits)
+            train_threshold = find_threshold(train_truth, train_probabilities)
+            train_metrics = compute_metrics(
+                train_truth,
+                train_probabilities >= train_threshold,
+                LABEL_NAMES,
+            )
+            print(
+                f"epoch={epoch + 1} train_macro_f1="
+                f"{train_metrics['macro_f1']:.6f} "
+                f"train_threshold={train_threshold:.2f}"
+            )
         if validation_metrics["macro_f1"] > best_macro_f1:
             best_macro_f1 = validation_metrics["macro_f1"]
             best_state = {key: value.detach().cpu() for key, value in model.state_dict().items()}
@@ -435,6 +460,7 @@ def parse_args():
     parser.add_argument("--max-validation-examples", type=int)
     parser.add_argument("--max-test-examples", type=int)
     parser.add_argument("--skip-test-evaluation", action="store_true")
+    parser.add_argument("--report-train-metrics", action="store_true")
     parser.add_argument("--gamma-neg", dest="gamma_neg", type=float, default=4.0)
     parser.add_argument("--gamma-pos", dest="gamma_pos", type=float, default=1.0)
     parser.add_argument("--asl-clip", dest="asl_clip", type=float, default=0.05)
