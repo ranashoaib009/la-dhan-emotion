@@ -362,16 +362,10 @@ def train(args):
     )
     y_prob_validation = probabilities_from_logits(y_logits_validation)
     threshold = find_threshold(y_true_validation, y_prob_validation)
-    y_true_test, y_logits_test = predict(model, test_loader, device, args.model)
-    test_pred = save_predictions(
-        Path(args.output_dir), "test", y_logits_test, threshold
-    )
     validation_pred = save_predictions(
         Path(args.output_dir), "validation",
         y_logits_validation, threshold,
     )
-    np.save(Path(args.output_dir) / "test_y_true.npy", y_true_test)
-    test_metrics = compute_metrics(y_true_test, test_pred, LABEL_NAMES)
     validation_metrics = compute_metrics(
         y_true_validation, validation_pred, LABEL_NAMES
     )
@@ -379,13 +373,23 @@ def train(args):
     (output_dir / "validation_metrics.json").write_text(
         json.dumps(validation_metrics, indent=2), encoding="utf-8"
     )
-    (output_dir / "test_metrics.json").write_text(
-        json.dumps(test_metrics, indent=2), encoding="utf-8"
-    )
     (output_dir / "threshold.json").write_text(
         json.dumps({"global_threshold": threshold}), encoding="utf-8"
     )
     torch.save(model.state_dict(), output_dir / "model.pt")
+    test_metrics = None
+    if not args.skip_test_evaluation:
+        y_true_test, y_logits_test = predict(
+            model, test_loader, device, args.model
+        )
+        test_pred = save_predictions(
+            output_dir, "test", y_logits_test, threshold
+        )
+        np.save(output_dir / "test_y_true.npy", y_true_test)
+        test_metrics = compute_metrics(y_true_test, test_pred, LABEL_NAMES)
+        (output_dir / "test_metrics.json").write_text(
+            json.dumps(test_metrics, indent=2), encoding="utf-8"
+        )
     run_log = output_dir.parent / "run_log.csv"
     row = {
         "model": args.model,
@@ -401,8 +405,14 @@ def train(args):
             "asl_clip": args.asl_clip,
         }, sort_keys=True),
         "validation_macro_f1": validation_metrics["macro_f1"],
-        "test_macro_f1": test_metrics["macro_f1"],
-        "prediction_path": str(output_dir / "test_predictions.npy"),
+        "test_macro_f1": (
+            test_metrics["macro_f1"] if test_metrics is not None else ""
+        ),
+        "prediction_path": (
+            str(output_dir / "test_predictions.npy")
+            if test_metrics is not None
+            else ""
+        ),
     }
     pd.DataFrame([row]).to_csv(
         run_log, mode="a", header=not run_log.exists(), index=False
@@ -424,6 +434,7 @@ def parse_args():
     parser.add_argument("--max-train-examples", type=int)
     parser.add_argument("--max-validation-examples", type=int)
     parser.add_argument("--max-test-examples", type=int)
+    parser.add_argument("--skip-test-evaluation", action="store_true")
     parser.add_argument("--gamma-neg", dest="gamma_neg", type=float, default=4.0)
     parser.add_argument("--gamma-pos", dest="gamma_pos", type=float, default=1.0)
     parser.add_argument("--asl-clip", dest="asl_clip", type=float, default=0.05)

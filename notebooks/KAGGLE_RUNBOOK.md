@@ -123,7 +123,8 @@ bash scripts/run_asl_tuning.sh
 ```
 
 Select one global threshold on validation and lock the final ASL configuration.
-Do not tune on test.
+The tuning runner skips test evaluation. Do not evaluate on test until the final
+configuration is locked.
 
 ## 7. Ablations
 

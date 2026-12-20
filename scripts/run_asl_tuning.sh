@@ -19,6 +19,7 @@ for index in "${!configs[@]}"; do
     --seed "$trial" --epochs 10 \
     --gamma-neg "$gamma_neg" --gamma-pos "$gamma_pos" --asl-clip "$clip" \
     --glove-path "$GLOVE_PATH" \
+    --skip-test-evaluation \
     --data-dir "$DATA_DIR" \
     --output-dir "$RESULTS_DIR/asl_trial_${trial}"
 done
