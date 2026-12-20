@@ -18,5 +18,5 @@ def asymmetric_loss(
     los_pos = targets * torch.log(xs_pos.clamp_min(1e-8))
     los_pos *= (1.0 - xs_pos).pow(gamma_pos)
     los_neg = (1.0 - targets) * torch.log(xs_neg.clamp_min(1e-8))
-    los_neg *= xs_neg.pow(gamma_neg)
+    los_neg *= xs_pos.pow(gamma_neg)
     return -(los_pos + los_neg).sum(dim=-1).mean()
